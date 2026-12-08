@@ -33,9 +33,10 @@ export default function Layout(){
  <main className="flex-1"><Outlet/></main>
  <a href={waLink('Hi MUMAASO-AWO, I would like to order.')} target="_blank" rel="noreferrer" className="fixed bottom-4 right-4 z-30 glass rounded-full px-4 py-3 flex items-center gap-2 text-sm font-medium"><MessageCircle size={18}/>Order on WhatsApp</a>
  {flash&&<div role="status" className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-ink text-ivory text-sm px-5 py-3">{flash}</div>}
- <footer className="bg-black text-paper mt-10"><div className="max-w-7xl mx-auto px-4 py-12 grid gap-6 md:grid-cols-4 text-sm">
-  <div><div className="font-display font-bold text-lg">MUMAASO-AWO</div><p className="text-stone mt-2">Made in Uganda.</p></div>
-  <div><div className="font-medium mb-2">Shop</div>{nav.slice(1,5).map(([n,p])=><Link key={p} className="block text-stone py-1" to={p}>{n}</Link>)}</div>
-  <div><div className="font-medium mb-2">Account</div><Link className="block text-stone py-1" to="/account">My orders</Link><Link className="block text-stone py-1" to="/wishlist">Wishlist</Link><Link className="block text-stone py-1" to="/cart">Bag</Link></div>
-  <div><div className="font-medium mb-2">Contact</div><a className="block text-stone py-1" href={waLink('Hi MUMAASO-AWO')}>WhatsApp 0772 122 695</a><a className="block text-stone py-1" href="tel:+256772122695">Call 0772 122 695</a></div>
- </div></footer></div>)}
+ <footer className="bg-black text-paper mt-10"><div className="max-w-7xl mx-auto px-4 pt-6 pb-24 md:pb-8 text-sm">
+  <div className="flex items-baseline justify-between gap-3 pb-4 border-b border-paper/15"><span className="font-display font-bold text-lg">MUMAASO-AWO</span><span className="text-stone text-xs">Made in Uganda.</span></div>
+  <div className="grid grid-cols-3 gap-4 pt-4">
+   <div><div className="font-medium mb-1.5">Shop</div>{nav.slice(1,5).map(([n,p])=><Link key={p} className="block text-stone py-0.5" to={p}>{n}</Link>)}</div>
+   <div><div className="font-medium mb-1.5">Account</div><Link className="block text-stone py-0.5" to="/account">My orders</Link><Link className="block text-stone py-0.5" to="/wishlist">Wishlist</Link><Link className="block text-stone py-0.5" to="/cart">Bag</Link></div>
+   <div><div className="font-medium mb-1.5">Contact</div><a className="block text-stone py-0.5" href={waLink('Hi MUMAASO-AWO')}>WhatsApp<span className="hidden md:inline"> 0772 122 695</span></a><a className="block text-stone py-0.5" href="tel:+256772122695">Call<span className="hidden md:inline"> 0772 122 695</span></a></div>
+  </div></div></footer></div>)}

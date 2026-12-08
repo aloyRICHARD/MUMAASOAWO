@@ -3,11 +3,15 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../context/Store'
 import { ugx, validPhone, phoneProvider } from '../utils/format'
 import { paymentProvider } from '../services/payments/provider'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../context/Auth'
+import { placeOrder, cancelOrder, simulatePayment, friendly } from '../services/orders/api'
+import { notifyOwner } from '../services/notifications/orders'
 import type { PayStatus, Provider } from '../types'
 const districts=['Kampala','Wakiso','Mukono','Entebbe','Jinja','Mbarara','Gulu','Other']
 export default function Checkout(){
- const s=useStore(); const go=useNavigate()
- const [f,setF]=useState({name:'',phone:'',email:'',address:'',district:'Kampala',city:'',notes:''}); const [prov,setProv]=useState<Provider>('mtn')
+ const s=useStore(); const go=useNavigate(); const {user}=useAuth()
+ const [f,setF]=useState({name:(user?.user_metadata?.full_name as string)||'',phone:'',email:user?.email||'',address:'',district:'Kampala',city:'',notes:''}); const [prov,setProv]=useState<Provider>('mtn')
  const [e,setE]=useState<Record<string,string>>({}); const [st,setSt]=useState<PayStatus>('awaiting'); const [ord]=useState('MA-'+new Date().getFullYear()+'-'+Math.floor(1000+Math.random()*9000))
  const ab=useRef<AbortController|null>(null)
  useEffect(()=>()=>ab.current?.abort(),[])
@@ -22,12 +26,17 @@ export default function Checkout(){
   if(f.city.trim().length<2)x.city='Enter your city or town.'
   setE(x);return !Object.keys(x).length}
  const pay=async()=>{if(!validate())return
-  ab.current=new AbortController(); setSt('sent'); await new Promise(r=>setTimeout(r,1200)); setSt('processing')
-  try{const r=await paymentProvider.requestPayment({orderId:ord,provider:prov,phone:f.phone,amount:s.total},ab.current.signal)
-   if(r.status==='failed'){setSt('failed');return}
-   s.addOrder({id:ord,lines:s.cart,total:s.total,provider:prov,phone:f.phone,name:f.name,address:`${f.address}, ${f.city}, ${f.district}`,date:new Date().toISOString(),simulated:r.status!=='confirmed'})
-   setSt('successful'); s.clear(); go('/order/'+ord)
-  }catch{setSt('cancelled')}}
+  ab.current=new AbortController(); setSt('sent'); let sid=ord,tok='',amount=s.total
+  if(supabase){try{const r=await placeOrder({lines:s.cart,name:f.name,phone:f.phone,email:f.email,address:`${f.address}, ${f.city}, ${f.district}`,provider:prov,coupon:s.coupon});sid=r.id;tok=r.token;amount=r.total}
+   catch(x){setSt('failed');setE({form:friendly(x)});return}}
+  await new Promise(r=>setTimeout(r,1200)); setSt('processing')
+  try{const r=await paymentProvider.requestPayment({orderId:sid,provider:prov,phone:f.phone,amount},ab.current.signal)
+   if(r.status==='failed'){if(tok)await cancelOrder(sid,tok);setSt('failed');return}
+   if(tok)await simulatePayment(sid,tok)
+   const order={id:sid,lines:s.cart,total:amount,provider:prov,phone:f.phone,name:f.name,email:f.email,address:`${f.address}, ${f.city}, ${f.district}`,date:new Date().toISOString(),simulated:r.status!=='confirmed'}
+   s.addOrder(order); void notifyOwner(order)
+   setSt('successful'); s.clear(); go('/order/'+sid)
+  }catch{if(tok)await cancelOrder(sid,tok);setSt('cancelled')}}
  const busy=st==='sent'||st==='processing'
  const fld=(k:keyof typeof f,l:string,t='text')=><label className="block text-sm">{l}<input className="input mt-1" type={t} value={f[k]} onChange={set(k)} aria-invalid={!!e[k]}/>{e[k]&&<span className="err block" role="alert">{e[k]}</span>}</label>
  return(<div className="max-w-5xl mx-auto px-4 pt-6 grid md:grid-cols-[1.4fr_1fr] gap-6"><div className="space-y-4"><h1 className="text-3xl">Checkout</h1>
@@ -40,6 +49,6 @@ export default function Checkout(){
   <div role="status" className="text-sm border border-ink/20 p-3 bg-lime/20">
    {st==='awaiting'&&'Enter your details, then send the payment request.'}
    {st==='sent'&&`Payment request sent to ${f.phone}.`}{st==='processing'&&`Processing. Approve the prompt on ${f.phone} for ${ugx(s.total)}.`}
-   {st==='failed'&&'Payment failed. Check your balance and try again.'}{st==='cancelled'&&'Payment cancelled.'}</div>
+   {st==='failed'&&(e.form||'Payment failed. Check your balance and try again.')}{st==='cancelled'&&'Payment cancelled.'}</div>
   {busy?<button className="btn-ghost w-full" onClick={()=>ab.current?.abort()}>Cancel payment</button>:<button className="btn w-full" onClick={pay}>{st==='failed'||st==='cancelled'?'Retry payment':'Send payment request'}</button>}
   <p className="text-xs text-muted">Development mode: payments are simulated. No money is taken and no real MTN or Airtel request is sent. Numbers ending in 0 simulate a failure.</p></aside></div>)}

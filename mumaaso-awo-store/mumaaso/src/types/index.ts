@@ -3,4 +3,4 @@ export interface Product{slug:string;name:string;price:number;gender:Gender;colo
 export interface CartLine{slug:string;size:string;qty:number}
 export type Provider='mtn'|'airtel'
 export type PayStatus='awaiting'|'sent'|'processing'|'successful'|'failed'|'cancelled'
-export interface Order{id:string;lines:CartLine[];total:number;provider:Provider;phone:string;name:string;address:string;date:string;simulated:boolean}
+export interface Order{id:string;lines:CartLine[];total:number;provider:Provider;phone:string;name:string;email?:string;address:string;date:string;simulated:boolean}
